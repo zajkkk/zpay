@@ -1,0 +1,49 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "zpay",
+	"main": "src/server-entry.ts",
+	"compatibility_date": "2026-07-01",
+	"compatibility_flags": ["nodejs_compat"],
+	"placement": { "mode": "smart" },
+	"observability": { "enabled": true },
+	"cache": { "enabled": true },
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "zpay-db",
+			"migrations_dir": "drizzle","database_id": "4cc15ad7-9998-462e-9da4-83452d6cd032"
+		}
+	],
+	"r2_buckets": [{ "binding": "FILES", "bucket_name": "zpay-storage","preview_bucket_name": "zpay-storage" }],
+	"kv_namespaces": [
+		{ "binding": "CACHE","id": "2681f67628ff4ada9710b4d3b4e39648" }
+	],
+	"send_email": [{ "name": "EMAIL" }],
+	"queues": {
+		"producers": [
+			{ "binding": "WEBHOOK_QUEUE", "queue": "zpay-webhook" },
+			{ "binding": "PAYMENT_QUEUE", "queue": "zpay-payment" }
+		],
+		"consumers": [
+			{
+				"queue": "zpay-webhook",
+				"max_batch_size": 10,
+				"max_batch_timeout": 1,
+				"max_concurrency": 5,
+				"max_retries": 8,
+				"retry_delay": 15,
+				"dead_letter_queue": "gmpay-edge-webhooks-dlq"
+			},
+			{
+				"queue": "zpay-payment",
+				"max_batch_size": 10,
+				"max_batch_timeout": 1,
+				"max_concurrency": 2,
+				"max_retries": 5,
+				"retry_delay": 15,
+				"dead_letter_queue": "gmpay-edge-payments-dlq"
+			}
+		]
+	},
+	"triggers": { "crons": ["* * * * *"] }
+}
